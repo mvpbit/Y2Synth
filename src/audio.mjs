@@ -50,16 +50,16 @@ export function percussion(context, output, voice, time, accent = 1, noiseBuffer
 }
 
 export class RhythmEngine {
-  constructor(config, { onStep = () => {}, onState = () => {}, contextFactory } = {}) {
-    this.config = normalize(config); this.onStep = onStep; this.onState = onState;
+  constructor(config, { onStep = () => {}, onState = () => {}, contextFactory, playVoice = percussion } = {}) {
+    this.playVoice = playVoice; this.setConfig(config); this.onStep = onStep; this.onState = onState;
     this.contextFactory = contextFactory || (() => new (window.AudioContext || window.webkitAudioContext)());
     this.state = 'stopped'; this.epoch = 0; this.nextStep = 0; this.nextTime = 0;
     this.queue = []; this.notes = []; this.timer = null; this.frame = null;
   }
   setConfig(config) {
     this.config = normalize(config);
-    this.nextStep %= this.config.steps;
-    if (this.master) this.master.gain.setTargetAtTime(this.config.volume / 100 * 0.7, this.context.currentTime, 0.015);
+    this.patterns = this.config.tracks.map(track => euclidean(track.steps, track.hits, track.rotate));
+    if (this.master) this.master.gain.setTargetAtTime(this.config.volume / 100 * 0.35, this.context.currentTime, 0.015);
   }
   announce(state) { this.state = state; this.onState(state); }
   async play() {
@@ -70,7 +70,7 @@ export class RhythmEngine {
       if (!this.context) {
         this.context = this.contextFactory();
         this.master = this.context.createGain();
-        this.master.gain.value = this.config.volume / 100 * 0.7;
+        this.master.gain.value = this.config.volume / 100 * 0.35;
         this.master.connect(this.context.destination);
         this.noise = this.context.createBuffer(1, Math.ceil(this.context.sampleRate * 0.3), this.context.sampleRate);
         const samples = this.noise.getChannelData(0);
@@ -96,13 +96,16 @@ export class RhythmEngine {
     this.notes = this.notes.filter(note => note.until > now);
     while (this.nextTime < now + 0.075) {
       const step = this.nextStep, time = this.nextTime;
-      const hit = euclidean(this.config.steps, this.config.hits, this.config.rotate)[step];
-      if (hit) {
-        const note = percussion(this.context, this.master, this.config.voice, time, step === 0 ? 1 : 0.85, this.noise);
-        this.notes.push({ ...note, until: time + 0.4 });
-      }
-      this.queue.push({ step, time, hit });
-      this.nextStep = (step + 1) % this.config.steps;
+      const tracks = this.config.tracks.map((track, voice) => {
+        const position = step % track.steps, hit = this.patterns[voice][position];
+        if (hit) {
+          const note = this.playVoice(this.context, this.master, voice, time, position === 0 ? 1 : 0.85, this.noise);
+          this.notes.push({ ...note, until: time + 0.4 });
+        }
+        return { step: position, hit };
+      });
+      this.queue.push({ step, time, tracks });
+      this.nextStep = step + 1;
       this.nextTime += stepDuration(this.config.bpm);
     }
   }
@@ -121,7 +124,7 @@ export class RhythmEngine {
     if (future) this.nextStep = future.step;
     for (const note of this.notes) note.cancel();
     this.notes = []; this.queue = [];
-    if (reset) { this.nextStep = 0; this.onStep({ step: -1, hit: false }); }
+    if (reset) { this.nextStep = 0; this.onStep({ step: -1, tracks: this.config.tracks.map(() => ({ step: -1, hit: false })) }); }
     this.announce(reset ? 'stopped' : 'paused');
   }
   stop() { this.pause(true); }

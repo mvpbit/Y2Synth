@@ -1,34 +1,45 @@
-export const VOICES = ['Kick', 'Snare', 'Hi-hat'];
-export const DEFAULTS = Object.freeze({ steps: 16, hits: 5, rotate: 0, bpm: 110, voice: 0, volume: 45 });
-const integer = (value, fallback) => Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback;
+export const VOICES = ['Kick', 'Snare', 'Hat'];
+export const DEFAULTS = Object.freeze({ bpm: 110, volume: 45, tracks: Object.freeze([
+  Object.freeze({ steps: 16, hits: 4, rotate: 0 }),
+  Object.freeze({ steps: 16, hits: 2, rotate: 4 }),
+  Object.freeze({ steps: 16, hits: 8, rotate: 2 }),
+]) });
+const integer = (value, fallback) => value != null && Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback;
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function normalize(input = {}) {
-  const steps = clamp(integer(input.steps, DEFAULTS.steps), 1, 32);
-  return {
-    steps,
-    hits: clamp(integer(input.hits, DEFAULTS.hits), 0, steps),
-    rotate: ((integer(input.rotate, 0) % steps) + steps) % steps,
-    bpm: clamp(integer(input.bpm, DEFAULTS.bpm), 40, 240),
-    voice: clamp(integer(input.voice, 0), 0, VOICES.length - 1),
-    volume: clamp(integer(input.volume, DEFAULTS.volume), 0, 100),
-  };
+export function normalizeTrack(input = {}, fallback = DEFAULTS.tracks[0]) {
+  input = input && typeof input === 'object' ? input : {};
+  const steps = clamp(integer(input.steps, fallback.steps), 1, 32);
+  return { steps, hits: clamp(integer(input.hits, fallback.hits), 0, steps),
+    rotate: ((integer(input.rotate, fallback.rotate) % steps) + steps) % steps };
 }
-
+export function normalize(input = {}) {
+  input = input && typeof input === 'object' ? input : {};
+  const tracks = DEFAULTS.tracks.map((fallback, i) => normalizeTrack(input.tracks?.[i], fallback));
+  // Keep the user's old single-voice rhythm on its corresponding new track.
+  if (!Array.isArray(input.tracks) && 'steps' in input) {
+    tracks[clamp(integer(input.voice, 0), 0, 2)] = normalizeTrack(input);
+  }
+  return { bpm: clamp(integer(input.bpm, DEFAULTS.bpm), 40, 240),
+    volume: clamp(integer(input.volume, DEFAULTS.volume), 0, 100), tracks };
+}
 // A Euclidean distribution, rotated clockwise. Step zero is at twelve o'clock.
-// Exactly `hits` pulses; cyclic inter-onset gaps differ by at most one step.
 export function euclidean(steps, hits, rotate = 0) {
-  const c = normalize({ steps, hits, rotate });
+  const c = normalizeTrack({ steps, hits, rotate });
   return Array.from({ length: c.steps }, (_, i) => {
     const source = (i - c.rotate + c.steps) % c.steps;
     return (source * c.hits) % c.steps < c.hits;
   });
 }
-
 export const stepDuration = bpm => 60 / clamp(bpm, 40, 240) / 4;
+export function changeTrack(config, index, field, delta) {
+  const next = normalize(config), track = next.tracks[index];
+  if (!track || !['steps', 'hits', 'rotate'].includes(field)) return next;
+  next.tracks[index] = normalizeTrack({ ...track, [field]: track[field] + delta });
+  return next;
+}
 export function change(config, field, delta) {
-  if (field === 'rotate') return normalize({ ...config, rotate: config.rotate + delta });
-  const bounds = { steps: [1, 32], hits: [0, config.steps], bpm: [40, 240], voice: [0, 2], volume: [0, 100] };
-  if (!bounds[field]) return normalize(config);
-  return normalize({ ...config, [field]: clamp(config[field] + delta, ...bounds[field]) });
+  const next = normalize(config);
+  if (field === 'bpm' || field === 'volume') next[field] += delta;
+  return normalize(next);
 }

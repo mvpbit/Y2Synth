@@ -1,106 +1,121 @@
-import { DEFAULTS, VOICES, normalize, euclidean, change } from './rhythm.mjs';
+import { DEFAULTS, VOICES, normalize, euclidean, change, changeTrack } from './rhythm.mjs';
 import { RhythmEngine } from './audio.mjs';
 
 const $ = selector => document.querySelector(selector);
-const fields = ['steps', 'hits', 'rotate', 'bpm', 'voice'];
-const storageKey = 'y2synth.euclidean.v1';
-let config = { ...DEFAULTS };
+const fields = ['steps', 'hits', 'rotate'];
+const storageKey = 'y2synth.euclidean.v2';
+let config = normalize(DEFAULTS);
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
+  const saved = JSON.parse(localStorage.getItem(storageKey) || localStorage.getItem('y2synth.euclidean.v1'));
   if (saved && typeof saved === 'object') config = normalize(saved);
-} catch { /* Private browsing and malformed storage must not prevent playback. */ }
-let selected = 0, editing = false, snapshot = null, currentStep = -1, currentHit = false;
+} catch { /* Storage is optional. */ }
+let selected = 0, editing = false, fieldIndex = 0, snapshot = null, currentStep = -1;
 let wheelAngle = 0, saveTimer;
 const svgNS = 'http://www.w3.org/2000/svg';
 const engine = new RhythmEngine(config, {
-  onStep: ({ step, hit }) => { currentStep = step; currentHit = hit; drawPosition(); },
+  onStep: ({ step }) => { currentStep = step; drawPosition(); },
   onState: state => {
     $('#transport-status').textContent = state.toUpperCase();
     $('#transport-status').dataset.playing = String(state === 'playing');
     $('#play').setAttribute('aria-pressed', String(state === 'playing'));
-    $('#audio-caption').textContent = { playing: 'Ритм играет', paused: 'Пауза', stopped: 'Нажми Play, чтобы услышать ритм', starting: 'Включаю звук…' }[state];
-    announce(state === 'playing' ? 'Ритм играет' : state === 'paused' ? 'Пауза' : state === 'stopped' ? 'Стоп' : 'Включаю звук');
+    $('#audio-caption').textContent = { playing: 'Kick + Snare + Hat', paused: 'Пауза', stopped: 'Нажми Play, чтобы услышать ритм', starting: 'Включаю звук…' }[state];
+    announce(state === 'playing' ? 'Три дорожки играют' : state === 'paused' ? 'Пауза' : state === 'stopped' ? 'Стоп' : 'Включаю звук');
   },
 });
-
 function announce(text) { $('#announcement').textContent = text; }
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(storageKey, JSON.stringify(config)); } catch {} }, 180);
 }
-function drawPattern() {
-  const pattern = euclidean(config.steps, config.hits, config.rotate);
-  const group = $('#step-markers'); group.replaceChildren();
-  pattern.forEach((hit, step) => {
-    const angle = step / config.steps * Math.PI * 2 - Math.PI / 2;
-    const x = 125 + Math.cos(angle) * 90, y = 118 + Math.sin(angle) * 90;
-    const circle = document.createElementNS(svgNS, 'circle');
-    for (const [key, value] of Object.entries({ cx: x, cy: y, r: config.steps > 24 ? 4.5 : 6, class: `step ${hit ? 'hit' : 'rest'}`, 'data-step': step })) circle.setAttribute(key, value);
-    group.append(circle);
-    if (step === 0) {
-      const label = document.createElementNS(svgNS, 'text');
-      label.setAttribute('x', x); label.setAttribute('y', y - 14); label.setAttribute('text-anchor', 'middle'); label.setAttribute('class', 'step-zero-label'); label.textContent = '1'; group.append(label);
-    }
+function drawPatterns() {
+  document.querySelectorAll('.track').forEach((button, voice) => {
+    const track = config.tracks[voice], group = button.querySelector('.step-markers');
+    group.replaceChildren();
+    euclidean(track.steps, track.hits, track.rotate).forEach((hit, step) => {
+      const angle = step / track.steps * Math.PI * 2 - Math.PI / 2;
+      const circle = document.createElementNS(svgNS, 'circle');
+      for (const [key, value] of Object.entries({ cx: 72 + Math.cos(angle) * 54, cy: 72 + Math.sin(angle) * 54,
+        r: track.steps > 24 ? 2.8 : 4, class: `step ${hit ? 'hit' : 'rest'}`, 'data-step': step })) circle.setAttribute(key, value);
+      group.append(circle);
+    });
+    button.querySelector('.euclid-value').textContent = `${track.hits} / ${track.steps}  +${track.rotate}`;
+    button.querySelector('svg').setAttribute('aria-label', `${VOICES[voice]}: ${track.hits} ударов, ${track.steps} шагов, сдвиг ${track.rotate}`);
   });
-  $('#pattern').setAttribute('aria-label', `${config.hits} ударов на ${config.steps} шагах, сдвиг ${config.rotate}. ${pattern.map(x => x ? '●' : '·').join(' ')}`);
-  $('#pattern-name').textContent = `E(${config.hits},${config.steps}) · +${config.rotate}`;
-  $('#voice-label').textContent = VOICES[config.voice].toUpperCase();
   drawPosition();
 }
 function drawPosition() {
-  const step = currentStep >= 0 ? currentStep % config.steps : -1;
-  document.querySelectorAll('.step').forEach(circle => circle.classList.toggle('current', Number(circle.dataset.step) === step));
-  $('#step-readout').textContent = `${step >= 0 ? String(step + 1).padStart(2, '0') : '—'} / ${config.steps}`;
-  $('#voice-label').style.opacity = currentHit && engine.state === 'playing' ? '1' : '.8';
+  document.querySelectorAll('.track').forEach((button, voice) => {
+    const step = currentStep >= 0 ? currentStep % config.tracks[voice].steps : -1;
+    button.querySelectorAll('.step').forEach(circle => circle.classList.toggle('current', Number(circle.dataset.step) === step));
+    button.querySelector('.step-readout').textContent = step >= 0 ? String(step + 1).padStart(2, '0') : '—';
+  });
 }
 function render() {
-  fields.forEach((field, i) => {
-    $(`#value-${field}`).textContent = field === 'voice' ? VOICES[config.voice] : config[field];
-    const button = $(`[data-field="${field}"]`);
-    button.classList.toggle('selected', i === selected);
-    button.classList.toggle('editing', i === selected && editing);
-    button.setAttribute('aria-pressed', String(i === selected));
-    button.setAttribute('aria-description', `${field === 'voice' ? VOICES[config.voice] : config[field]}${i === selected && editing ? ', редактирование' : ''}`);
+  document.querySelectorAll('.track').forEach((button, i) => {
+    button.classList.toggle('selected', selected === i);
+    button.setAttribute('aria-pressed', String(selected === i));
   });
+  $('#overview').hidden = editing && selected < 3;
+  $('#euclid-editor').hidden = !(editing && selected < 3);
+  $('#tempo').classList.toggle('selected', selected === 3);
+  $('#tempo').classList.toggle('editing', selected === 3 && editing);
+  $('#tempo').setAttribute('aria-pressed', String(selected === 3));
+  $('#value-bpm').textContent = config.bpm;
+  if (selected < 3) {
+    $('#editor-title').textContent = `${VOICES[selected]} / Euclid`;
+    fields.forEach((field, i) => {
+      $(`#value-${field}`).textContent = config.tracks[selected][field];
+      $(`[data-field="${field}"]`).classList.toggle('editing', fieldIndex === i);
+      $(`[data-field="${field}"]`).setAttribute('aria-pressed', String(fieldIndex === i));
+    });
+  }
+  $('#selection-hint').textContent = selected < 3 ? `${VOICES[selected]} · OK → Euclid` : editing ? 'Колесо → BPM · OK → готово' : 'Общий темп · OK → изменить';
   $('#mode-label').textContent = editing ? 'EDIT' : 'SELECT';
-  $('#control-hint').textContent = editing ? 'OK: DONE · RETURN: CANCEL' : 'WHEEL: MOVE · OK: EDIT';
+  $('#control-hint').textContent = editing ? 'OK: NEXT / DONE · RETURN: CANCEL' : 'WHEEL: TRACK · OK: EUCLID';
   $('#volume-readout').textContent = `VOL ${config.volume}`;
-  drawPattern();
+  drawPatterns();
 }
 function update(next) { config = normalize(next); engine.setConfig(config); render(); persist(); }
 function turn(direction) {
-  if (editing) update(change(config, fields[selected], direction));
-  else { selected = Math.max(0, Math.min(fields.length - 1, selected + direction)); render(); }
+  if (editing) update(selected < 3 ? changeTrack(config, selected, fields[fieldIndex], direction) : change(config, 'bpm', direction));
+  else { selected = Math.max(0, Math.min(3, selected + direction)); render(); }
   wheelAngle += direction * 12; $('#wheel').style.setProperty('--wheel-angle', `${wheelAngle}deg`);
-  announce(`${fields[selected]}: ${fields[selected] === 'voice' ? VOICES[config.voice] : config[fields[selected]]}`);
+  announce(selected < 3 ? `${VOICES[selected]}: ${editing ? fields[fieldIndex] + ' ' + config.tracks[selected][fields[fieldIndex]] : 'Euclid'}` : `Tempo ${config.bpm}`);
 }
+function done() { editing = false; snapshot = null; render(); announce('Изменение сохранено'); }
 function confirm() {
-  if (!editing) snapshot = { ...config };
-  editing = !editing; render();
-  announce(editing ? `Изменение ${fields[selected]}` : 'Изменение сохранено');
+  if (!editing) { snapshot = normalize(config); editing = true; fieldIndex = 0; }
+  else if (selected < 3 && fieldIndex < 2) fieldIndex++;
+  else { done(); return; }
+  render();
 }
 function back() {
-  if (editing) { editing = false; update(snapshot); snapshot = null; announce('Изменение отменено'); }
+  if (editing) { const restore = snapshot; editing = false; snapshot = null; update(restore); announce('Изменение отменено'); }
   else { selected = 0; render(); }
 }
 async function toggle() {
   $('#error').hidden = true;
   try { await engine.toggle(); }
-  catch { $('#error').textContent = 'Не удалось включить звук. Нажми Play ещё раз; проверь, что браузер поддерживает Web Audio.'; $('#error').hidden = false; }
+  catch { $('#error').textContent = 'Не удалось включить звук. Нажми Play ещё раз; проверь поддержку Web Audio.'; $('#error').hidden = false; }
 }
 $('#confirm').addEventListener('click', confirm);
+$('#done').addEventListener('click', done);
 $('#back').addEventListener('click', back);
 $('#previous').addEventListener('click', () => turn(-1));
 $('#next').addEventListener('click', () => turn(1));
 $('#stop').addEventListener('click', () => engine.stop());
 $('#volume-up').addEventListener('click', () => { update(change(config, 'volume', 5)); announce(`Громкость ${config.volume}`); });
 $('#volume-down').addEventListener('click', () => { update(change(config, 'volume', -5)); announce(`Громкость ${config.volume}`); });
-document.querySelectorAll('.parameter').forEach((button, i) => {
-  button.addEventListener('click', () => {
-    if (selected === i) confirm();
-    else { selected = i; editing = true; snapshot = { ...config }; render(); }
-  });
+document.querySelectorAll('.track').forEach((button, i) => button.addEventListener('click', () => {
+  if (editing) done();
+  selected = i; confirm();
+}));
+$('#tempo').addEventListener('click', () => {
+  if (editing && selected === 3) { done(); return; }
+  if (editing) done();
+  selected = 3; confirm();
 });
+fields.forEach((field, i) => $(`[data-field="${field}"]`).addEventListener('click', () => { fieldIndex = i; render(); }));
 
 let holdTimer, longPress = false;
 const play = $('#play');
@@ -138,7 +153,7 @@ wheel.addEventListener('wheel', event => {
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('a,input,textarea,select')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); turn(event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1); }
-  else if (event.key === 'Enter' && !event.repeat && !event.target.closest('#play,#stop,#volume-up,#volume-down,#back,#previous,#next')) { event.preventDefault(); confirm(); }
+  else if (event.key === 'Enter' && !event.repeat && !event.target.closest('#play,#stop,#volume-up,#volume-down,#back,#previous,#next,#done')) { event.preventDefault(); confirm(); }
   else if (event.key === ' ' && !event.repeat) { event.preventDefault(); toggle(); }
   else if (event.key === 'Escape') { event.preventDefault(); back(); }
 });

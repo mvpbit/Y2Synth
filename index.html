@@ -12,28 +12,50 @@
 </head>
 <body>
   <main>
-    <header class="page-header"><a class="wordmark" href="./">Y2<span>Synth</span></a><span class="edition">Euclidean rhythm / 01</span></header>
+    <header class="page-header"><a class="wordmark" href="./">Y2<span>Synth</span></a><span class="edition">Euclidean rhythm / 03</span></header>
     <section class="instrument" aria-label="Y2Synth rhythm instrument">
       <div class="display-shell"><div class="display-viewport"><div id="display" class="display">
-        <header class="statusbar"><span class="screen-brand">Rhythm / 01</span><span id="transport-status">STOPPED</span><span id="volume-readout">VOL 45</span></header>
+        <header class="statusbar"><span class="screen-brand">Rhythm / 03</span><span id="transport-status">STOPPED</span><span id="volume-readout">VOL 45</span></header>
         <div class="workspace">
-          <div class="track-heading"><span id="pattern-name">E(5,16)</span></div>
-          <div class="controls-layout">
-            <div class="pattern-view">
-              <svg id="pattern" viewBox="0 0 250 236" role="img" aria-label="Euclidean rhythm: 5 hits across 16 steps">
-                <circle class="orbit" cx="125" cy="118" r="90" />
-                <g id="step-markers"></g>
-                <text id="voice-label" x="125" y="94" text-anchor="middle">KICK</text>
-                <text id="step-readout" x="125" y="132" text-anchor="middle">— / 16</text>
-                <text id="grid-label" x="125" y="159" text-anchor="middle">1/16 NOTE</text>
+          <div class="tracks" aria-label="Три независимые дорожки">
+            <button class="track" data-track="0" aria-label="Kick Euclid" aria-pressed="true">
+              <span class="track-name">Kick</span>
+              <svg class="track-pattern" viewBox="0 0 144 144" role="img" aria-label="Kick rhythm">
+                <circle class="orbit" cx="72" cy="72" r="54" />
+                <g class="step-markers"></g>
+                <text class="step-readout" x="72" y="78" text-anchor="middle">—</text>
               </svg>
-            </div>
-            <div class="parameters" aria-label="Параметры ритма">
-              <button class="parameter selected" data-field="steps" aria-label="Steps" aria-pressed="true"><span class="param-name">Steps</span><span class="param-value" id="value-steps">16</span></button>
-              <button class="parameter" data-field="hits" aria-label="Hits" aria-pressed="false"><span class="param-name">Hits</span><span class="param-value" id="value-hits">5</span></button>
-              <button class="parameter" data-field="rotate" aria-label="Rotate" aria-pressed="false"><span class="param-name">Rotate</span><span class="param-value" id="value-rotate">0</span></button>
-              <button class="parameter" data-field="bpm" aria-label="Tempo" aria-pressed="false"><span class="param-name">Tempo</span><span class="param-value" id="value-bpm">110</span></button>
-              <button class="parameter" data-field="voice" aria-label="Sound" aria-pressed="false"><span class="param-name">Sound</span><span class="param-value voice-value" id="value-voice">Kick</span></button>
+              <span class="euclid-label">Euclid</span><span class="euclid-value"></span>
+            </button>
+            <button class="track" data-track="1" aria-label="Snare Euclid" aria-pressed="false">
+              <span class="track-name">Snare</span>
+              <svg class="track-pattern" viewBox="0 0 144 144" role="img" aria-label="Snare rhythm">
+                <circle class="orbit" cx="72" cy="72" r="54" />
+                <g class="step-markers"></g>
+                <text class="step-readout" x="72" y="78" text-anchor="middle">—</text>
+              </svg>
+              <span class="euclid-label">Euclid</span><span class="euclid-value"></span>
+            </button>
+            <button class="track" data-track="2" aria-label="Hat Euclid" aria-pressed="false">
+              <span class="track-name">Hat</span>
+              <svg class="track-pattern" viewBox="0 0 144 144" role="img" aria-label="Hat rhythm">
+                <circle class="orbit" cx="72" cy="72" r="54" />
+                <g class="step-markers"></g>
+                <text class="step-readout" x="72" y="78" text-anchor="middle">—</text>
+              </svg>
+              <span class="euclid-label">Euclid</span><span class="euclid-value"></span>
+            </button>
+          </div>
+          <div class="overview" id="overview">
+            <button id="tempo" class="tempo" aria-label="Tempo" aria-pressed="false"><span>Tempo</span><span><strong id="value-bpm">110</strong> <small>BPM</small></span></button>
+            <span id="selection-hint">Kick · OK → Euclid</span>
+          </div>
+          <div id="euclid-editor" class="euclid-editor" hidden>
+            <div class="editor-title"><span id="editor-title">Kick / Euclid</span><button id="done">Готово ↵</button></div>
+            <div class="editor-fields">
+              <button data-field="steps" aria-label="Steps"><span>Steps</span><strong id="value-steps">16</strong></button>
+              <button data-field="hits" aria-label="Hits"><span>Hits</span><strong id="value-hits">4</strong></button>
+              <button data-field="rotate" aria-label="Rotate"><span>Rotate</span><strong id="value-rotate">0</strong></button>
             </div>
           </div>
         </div>
@@ -56,9 +78,9 @@
     </section>
     <section class="guide" aria-label="Управление">
       <h1>Несколько ударов. Твой ритм.</h1>
-      <p>Выбери параметр колесом, нажми <kbd>OK</kbd> и вращай. Ещё раз <kbd>OK</kbd> — готово, <kbd>Return</kbd> — отмена.</p>
+      <p>Выбери Kick, Snare или Hat колесом. <kbd>OK</kbd> открывает Euclid: вращай, чтобы изменить значение, нажимай <kbd>OK</kbd> для следующего. <kbd>Return</kbd> — отмена.</p>
       <div class="guide-shortcuts"><span><kbd>↑</kbd><kbd>↓</kbd> колесо</span><span><kbd>Enter</kbd> OK</span><span><kbd>Space</kbd> play / pause</span><span><kbd>Esc</kbd> назад</span></div>
-      <p class="note">Steps — длина цикла, Hits — удары, Rotate — сдвиг. Один шаг равен 1/16 ноты. Удержание Play — стоп. На телефоне веди пальцем по свободной части кольца.</p>
+      <p class="note">Три дорожки играют вместе, у каждой свои Steps / Hits / Rotate. Под Euclid показаны удары / шаги и сдвиг. Hits = 0 выключает дорожку. Темп общий. Один шаг равен 1/16 ноты. Удержание Play — стоп. На телефоне веди пальцем по свободной части кольца.</p>
       <div id="error" class="error" role="alert" hidden></div>
       <div id="announcement" class="sr-only" aria-live="polite"></div>
     </section>
