@@ -26,6 +26,19 @@ page.on('response', response => { if (response.status() >= 400) errors.push(`${r
 try {
   await page.goto(url);
   await page.waitForSelector('.step');
+  // Published entry assets and every imported module must use the build version.
+  const assets = await page.evaluate(() => ({
+    css: document.querySelector('link[rel=stylesheet]').href,
+    app: document.querySelector('script[type=module]').src,
+    background: getComputedStyle(document.body).backgroundColor,
+    modules: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => new URL(name).pathname.endsWith('.mjs')),
+  }));
+  const version = new URL(assets.css).searchParams.get('v');
+  assert.match(version, /^[a-f0-9]{12}$/);
+  assert.equal(new URL(assets.app).searchParams.get('v'), version);
+  assert.ok(assets.modules.length >= 3);
+  for (const module of assets.modules) assert.equal(new URL(module).searchParams.get('v'), version);
+  assert.equal(assets.background, 'rgb(247, 246, 242)');
   assert.deepEqual(await page.locator('#display').evaluate(el => [el.offsetWidth, el.offsetHeight]), [480, 360]);
   assert.equal(await page.locator('.step').count(), 16); assert.equal(await page.locator('.step.hit').count(), 5);
   // Hardware-style navigation, edit, restore the full config after clamping.
