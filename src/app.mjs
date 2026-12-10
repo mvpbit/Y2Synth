@@ -18,7 +18,7 @@ const engine = new RhythmEngine(config, {
     $('#transport-status').textContent = state.toUpperCase();
     $('#transport-status').dataset.playing = String(state === 'playing');
     $('#play').setAttribute('aria-pressed', String(state === 'playing'));
-    $('#audio-caption').textContent = { playing: 'LIVE / SYNTHESIZED', paused: 'PAUSED', stopped: 'PRESS PLAY TO LISTEN', starting: 'STARTING AUDIO…' }[state];
+    $('#audio-caption').textContent = { playing: 'Ритм играет', paused: 'Пауза', stopped: 'Нажми Play, чтобы услышать ритм', starting: 'Включаю звук…' }[state];
     announce(state === 'playing' ? 'Ритм играет' : state === 'paused' ? 'Пауза' : state === 'stopped' ? 'Стоп' : 'Включаю звук');
   },
 });

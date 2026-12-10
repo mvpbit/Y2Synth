@@ -3,30 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171c19">
+  <meta name="theme-color" content="#f7f6f2">
   <meta name="description" content="Y2Synth — евклидова ритм-секция с управлением колесом для Innioasis Y2.">
   <title>Y2Synth — Euclidean rhythm</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23171c19'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23c5ee8c' stroke-width='5' stroke-dasharray='8 7'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f7f6f2'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23c64828' stroke-width='5' stroke-dasharray='8 7'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./src/app.mjs"></script>
 </head>
 <body>
   <main>
-    <header class="page-header"><a class="wordmark" href="./">Y2<span>Synth</span></a><span class="edition">EUCLIDEAN RHYTHM / 01</span></header>
+    <header class="page-header"><a class="wordmark" href="./">Y2<span>Synth</span></a><span class="edition">Euclidean rhythm / 01</span></header>
     <section class="instrument" aria-label="Y2Synth rhythm instrument">
       <div class="display-shell"><div class="display-viewport"><div id="display" class="display">
-        <header class="statusbar"><span class="screen-brand">Y2SYNTH</span><span id="transport-status">STOPPED</span><span id="volume-readout">VOL 45</span></header>
+        <header class="statusbar"><span class="screen-brand">Rhythm / 01</span><span id="transport-status">STOPPED</span><span id="volume-readout">VOL 45</span></header>
         <div class="workspace">
-          <div class="track-heading"><span><span class="track-number">01</span> RHYTHM</span><span id="pattern-name">E(5,16)</span></div>
+          <div class="track-heading"><span id="pattern-name">E(5,16)</span></div>
           <div class="controls-layout">
             <div class="pattern-view">
               <svg id="pattern" viewBox="0 0 250 236" role="img" aria-label="Euclidean rhythm: 5 hits across 16 steps">
                 <circle class="orbit" cx="125" cy="118" r="90" />
-                <circle class="inner-orbit" cx="125" cy="118" r="69" />
                 <g id="step-markers"></g>
-                <text id="voice-label" x="125" y="105" text-anchor="middle">KICK</text>
-                <text id="step-readout" x="125" y="137" text-anchor="middle">— / 16</text>
-                <text id="grid-label" x="125" y="159" text-anchor="middle">1 STEP = 1/16</text>
+                <text id="voice-label" x="125" y="94" text-anchor="middle">KICK</text>
+                <text id="step-readout" x="125" y="132" text-anchor="middle">— / 16</text>
+                <text id="grid-label" x="125" y="159" text-anchor="middle">1/16 NOTE</text>
               </svg>
             </div>
             <div class="parameters" aria-label="Параметры ритма">
@@ -40,7 +39,7 @@
         </div>
         <footer class="screen-footer"><span id="mode-label">SELECT</span><span id="control-hint">WHEEL: MOVE · OK: EDIT</span></footer>
       </div></div></div>
-      <div class="case-caption"><span>EUCLIDEAN SEQUENCER</span><span>480 × 360</span></div>
+      <div class="case-caption" aria-hidden="true"></div>
       <div class="physical-controls">
         <div class="volume-buttons" role="group" aria-label="Громкость"><button id="volume-up" aria-label="Увеличить громкость">+</button><span>VOL</span><button id="volume-down" aria-label="Уменьшить громкость">−</button></div>
         <div id="wheel" class="wheel" role="group" aria-label="Колесо управления: вращайте по окружности или прокручивайте над ним">
@@ -53,17 +52,17 @@
         </div>
         <button id="stop" class="stop-button" aria-label="Остановить и вернуться к первому шагу"><span aria-hidden="true">■</span>STOP</button>
       </div>
-      <div class="case-bottom"><span>INNIOASIS Y2</span><span id="audio-caption">PRESS PLAY TO LISTEN</span></div>
+      <div class="case-bottom"><span id="audio-caption">Нажми Play, чтобы услышать ритм</span></div>
     </section>
     <section class="guide" aria-label="Управление">
-      <h1>Ритм из одного колеса.</h1>
+      <h1>Несколько ударов. Твой ритм.</h1>
       <p>Выбери параметр колесом, нажми <kbd>OK</kbd> и вращай. Ещё раз <kbd>OK</kbd> — готово, <kbd>Return</kbd> — отмена.</p>
       <div class="guide-shortcuts"><span><kbd>↑</kbd><kbd>↓</kbd> колесо</span><span><kbd>Enter</kbd> OK</span><span><kbd>Space</kbd> play / pause</span><span><kbd>Esc</kbd> назад</span></div>
       <p class="note">Steps — длина цикла, Hits — удары, Rotate — сдвиг. Один шаг равен 1/16 ноты. Удержание Play — стоп. На телефоне веди пальцем по свободной части кольца.</p>
       <div id="error" class="error" role="alert" hidden></div>
       <div id="announcement" class="sr-only" aria-live="polite"></div>
     </section>
-    <footer class="page-footer"><span>Browser prototype · synthesized percussion</span><a href="https://github.com/mvpbit/Y2Synth" target="_blank" rel="noopener">Source on GitHub</a></footer>
+    <footer class="page-footer"><span>Y2Synth · прототип для Innioasis Y2</span><a href="https://github.com/mvpbit/Y2Synth" target="_blank" rel="noopener">GitHub ↗</a></footer>
   </main>
   <noscript>Для ритм-секции нужен JavaScript.</noscript>
 </body>
